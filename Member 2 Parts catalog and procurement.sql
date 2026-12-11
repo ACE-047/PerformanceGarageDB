@@ -2,80 +2,93 @@ USE PerformanceGarageDB;
 GO
 
 CREATE TABLE USER_ACCOUNT (
-    UserID       INT PRIMARY KEY,
-    Username     VARCHAR(50) NOT NULL UNIQUE,
-    PasswordHash VARCHAR(255) NOT NULL,
-    Email        VARCHAR(150) NOT NULL UNIQUE,
-    FullName     VARCHAR(120) NOT NULL,
-    Phone        VARCHAR(30),
-    Address      VARCHAR(255),
-    Role         VARCHAR(30) NOT NULL,
+    UserID       INT IDENTITY(1,1) PRIMARY KEY,
+    Username     NVARCHAR(50) NOT NULL UNIQUE,
+    PasswordHash NVARCHAR(255) NOT NULL,
+    Email        NVARCHAR(150) NOT NULL UNIQUE,
+    FullName     NVARCHAR(120) NOT NULL,
+    Phone        NVARCHAR(30),
+    Address      NVARCHAR(255),
+    Role         NVARCHAR(30) NOT NULL
+        CHECK (Role IN ('Customer', 'Mechanic', 'Engineer', 'Manager', 'Admin')),
     IsActive     BIT NOT NULL DEFAULT 1,
-    CreatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
+    CreatedAt    DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
 GO
+
 CREATE TABLE STAFF_PROFILE (
     UserID     INT PRIMARY KEY,
-    Specialty  VARCHAR(100) NOT NULL,
-    SkillLevel VARCHAR(50) NOT NULL,
-    HourlyRate DECIMAL(10, 2) NOT NULL CHECK (HourlyRate >= 0),
+    Specialty  NVARCHAR(100) NOT NULL,
+    SkillLevel NVARCHAR(50) NOT NULL
+        CHECK (SkillLevel IN ('Junior', 'Mid', 'Senior', 'Master')),
+    HourlyRate DECIMAL(10,2) NOT NULL CHECK (HourlyRate >= 0),
     HireDate   DATE NOT NULL,
     CONSTRAINT fk_staff_profile_user
-        FOREIGN KEY (UserID) REFERENCES USER_ACCOUNT(UserID));
+        FOREIGN KEY (UserID) REFERENCES USER_ACCOUNT(UserID)
+);
 GO
 
 CREATE TABLE CUSTOMER_CAR (
-    CarID        INT PRIMARY KEY,
+    CarID        INT IDENTITY(1,1) PRIMARY KEY,
     OwnerID      INT NOT NULL,
-    Brand        VARCHAR(60) NOT NULL,
-    Model        VARCHAR(60) NOT NULL,
-    Year         INT NOT NULL CHECK (Year >= 1886),
-    LicensePlate VARCHAR(30) NOT NULL UNIQUE,
-    VIN          VARCHAR(30) NOT NULL UNIQUE,
-    FuelType     VARCHAR(30) NOT NULL,
-    Color        VARCHAR(40),
+    Brand        NVARCHAR(60) NOT NULL,
+    Model        NVARCHAR(60) NOT NULL,
+    Year         INT NOT NULL CHECK (Year >= 1886 AND Year <= 2030),
+    LicensePlate NVARCHAR(30) NOT NULL UNIQUE,
+    VIN          NVARCHAR(30) NOT NULL UNIQUE,
+    FuelType     NVARCHAR(30) NOT NULL
+        CHECK (FuelType IN ('Petrol', 'Diesel', 'Hybrid', 'Electric')),
+    Color        NVARCHAR(40),
     CONSTRAINT fk_customer_car_owner
-        FOREIGN KEY (OwnerID) REFERENCES USER_ACCOUNT(UserID));
+        FOREIGN KEY (OwnerID) REFERENCES USER_ACCOUNT(UserID)
+);
 GO
 
 CREATE TABLE UPGRADE_PROJECT (
-    ProjectID            INT PRIMARY KEY,
+    ProjectID            INT IDENTITY(1,1) PRIMARY KEY,
     CarID                INT NOT NULL,
     ManagerID            INT NOT NULL,
-    Title                VARCHAR(150) NOT NULL,
-    GoalDescription      VARCHAR(500),
+    Title                NVARCHAR(150) NOT NULL,
+    GoalDescription      NVARCHAR(500),
     RequestDate          DATE NOT NULL,
-    StartDate            DATE,
-    TargetCompletionDate DATE,
-    ActualCompletionDate DATE,
-    Status               VARCHAR(40) NOT NULL,
-    TotalEstimate        DECIMAL(12, 2) CHECK (TotalEstimate >= 0),
-    FinalCheckResult     VARCHAR(50),
-    FinalCheckDate       DATE,
-    FinalCheckNotes      VARCHAR(500),
+    StartDate            DATE NULL,
+    TargetCompletionDate DATE NULL,
+    ActualCompletionDate DATE NULL,
+    Status               NVARCHAR(40) NOT NULL DEFAULT 'Requested'
+        CHECK (Status IN ('Requested', 'Quoted', 'Approved', 'In Progress', 'Testing', 'Completed', 'Cancelled')),
+    TotalEstimate        DECIMAL(12,2) CHECK (TotalEstimate >= 0),
+    FinalCheckResult     NVARCHAR(50),
+    FinalCheckDate       DATE NULL,
+    FinalCheckNotes      NVARCHAR(500),
+    CONSTRAINT chk_project_dates
+        CHECK (ActualCompletionDate IS NULL OR StartDate IS NULL OR ActualCompletionDate >= StartDate),
     CONSTRAINT fk_upgrade_project_car
         FOREIGN KEY (CarID) REFERENCES CUSTOMER_CAR(CarID),
     CONSTRAINT fk_upgrade_project_manager
-        FOREIGN KEY (ManagerID) REFERENCES USER_ACCOUNT(UserID));
+        FOREIGN KEY (ManagerID) REFERENCES USER_ACCOUNT(UserID)
+);
 GO
 
-
 CREATE TABLE PROJECT_STAGE (
-    StageID            INT PRIMARY KEY,
+    StageID            INT IDENTITY(1,1) PRIMARY KEY,
     ProjectID          INT NOT NULL,
     StageNumber        INT NOT NULL CHECK (StageNumber > 0),
-    StageName          VARCHAR(120) NOT NULL,
-    Description        VARCHAR(500),
-    EstimatedCost      DECIMAL(10, 2) CHECK (EstimatedCost >= 0),
-    QuoteStatus        VARCHAR(40),
-    QuoteDecisionDate  DATE,
-    Status             VARCHAR(40) NOT NULL,
-    StartDate          DATE,
-    EndDate            DATE,
+    StageName          NVARCHAR(120) NOT NULL,
+    Description        NVARCHAR(500),
+    EstimatedCost      DECIMAL(10,2) CHECK (EstimatedCost >= 0),
+    QuoteStatus        NVARCHAR(40)
+        CHECK (QuoteStatus IS NULL OR QuoteStatus IN ('Pending', 'Approved', 'Rejected')),
+    QuoteDecisionDate  DATE NULL,
+    Status             NVARCHAR(40) NOT NULL DEFAULT 'Pending'
+        CHECK (Status IN ('Pending', 'In Progress', 'Completed', 'On Hold', 'Cancelled')),
+    StartDate          DATE NULL,
+    EndDate            DATE NULL,
     AssignedMechanicID INT NULL,
     AssignedEngineerID INT NULL,
     CONSTRAINT uq_project_stage_number
         UNIQUE (ProjectID, StageNumber),
+    CONSTRAINT chk_stage_dates
+        CHECK (EndDate IS NULL OR StartDate IS NULL OR EndDate >= StartDate),
     CONSTRAINT fk_project_stage_project
         FOREIGN KEY (ProjectID) REFERENCES UPGRADE_PROJECT(ProjectID),
     CONSTRAINT fk_project_stage_mechanic
@@ -83,8 +96,8 @@ CREATE TABLE PROJECT_STAGE (
     CONSTRAINT fk_project_stage_engineer
         FOREIGN KEY (AssignedEngineerID) REFERENCES USER_ACCOUNT(UserID)
 );
-
 GO
+
 CREATE TABLE STAGE_INVOICE (
     InvoiceID      INT IDENTITY(1,1) PRIMARY KEY,
     StageID        INT NOT NULL,
@@ -92,12 +105,14 @@ CREATE TABLE STAGE_INVOICE (
     DueDate        DATE NOT NULL,
     Subtotal       DECIMAL(12,2) NOT NULL CHECK (Subtotal >= 0),
     TaxAmount      DECIMAL(12,2) NOT NULL CHECK (TaxAmount >= 0),
-    TotalAmount    DECIMAL(12,2) NOT NULL CHECK (TotalAmount >= 0),
-    PaymentStatus  NVARCHAR(30) NOT NULL DEFAULT 'Unpaid',
+    TotalAmount    AS (Subtotal + TaxAmount) PERSISTED,
+    PaymentStatus  NVARCHAR(30) NOT NULL DEFAULT 'Unpaid'
+        CHECK (PaymentStatus IN ('Unpaid', 'Paid', 'Overdue', 'Cancelled')),
     PaidDate       DATE NULL,
     PaymentMethod  NVARCHAR(40) NULL,
     TransactionRef NVARCHAR(100) NULL,
     CONSTRAINT chk_invoice_dates CHECK (DueDate >= IssueDate),
     CONSTRAINT fk_invoice_stage
-        FOREIGN KEY (StageID) REFERENCES PROJECT_STAGE(StageID));
+        FOREIGN KEY (StageID) REFERENCES PROJECT_STAGE(StageID)
+);
 GO
