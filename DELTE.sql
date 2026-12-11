@@ -1,0 +1,8 @@
+USE master;
+GO
+IF DB_ID('PerformanceGarageDB') IS NOT NULL
+BEGIN
+    ALTER DATABASE PerformanceGarageDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE PerformanceGarageDB;
+END;
+GO

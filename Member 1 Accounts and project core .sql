@@ -1,33 +1,37 @@
-CREATE DATABASE PerformanceGarageDB;
-GO
+
+
 
 
 USE PerformanceGarageDB;
 GO
-
 CREATE TABLE PART_SUPPLIER(
-SupplierID INT Primary key,
-SupplierName VARCHAR(150) NOT NULL,
-    ContactPerson  VARCHAR(120),
-    Phone          VARCHAR(30),
-    Email          VARCHAR(150),
-    Address        VARCHAR(255),
+    SupplierID INT IDENTITY(1,1) PRIMARY KEY,
+    SupplierName VARCHAR(150) NOT NULL,
+    ContactPerson  NVARCHAR(120),
+    Phone          NVARCHAR(30),
+    Email          NVARCHAR(150),
+    Address        NVARCHAR(255),
     LeadTimeDays   INT CHECK (LeadTimeDays >= 0)
-)
-GO
+);
 
-CREATE TABLE CAR_PART(
-PartID INT PRIMARY KEY,
-SuplierID INT NOT NULL, 
-PartName VARCHAR(150) NOT NULL,
-PartNumber varchar(150)    UNIQUE NOT NULL,
-Brand VARCHAR(100) ,
-Parttype VARCHAR(50),
-Description TEXT,
-StockQuantity INT NOT NULL DEFAULT 0 CHECK (StockQuantity >=0),
-ReorderLevel int NOT NULL default 0 CHECK (Reorderlevel>=0),
-UnitCost       DECIMAL(5,4) NOT NULL CHECK (UnitCost >= 0.0),)
+
 GO
+CREATE TABLE CAR_PART(
+PartID           INT IDENTITY(1,1) PRIMARY KEY,
+SupplierID        INT NOT NULL, 
+PartName         NVARCHAR(150) NOT NULL,
+PartNumber       NVARCHAR(150)    UNIQUE NOT NULL,
+Brand            NVARCHAR(100) ,
+Parttype         NVARCHAR(50),
+Description      NVARCHAR(MAX),
+StockQuantity    INT NOT NULL DEFAULT 0 CHECK (StockQuantity >=0),
+ReorderLevel     INT NOT NULL default 0 CHECK (Reorderlevel>=0),
+UnitCost         DECIMAL(10,2) NOT NULL CHECK (UnitCost >= 0.0),
+CONSTRAINT fk_car_part_supplier
+        FOREIGN KEY (SupplierID) REFERENCES PART_SUPPLIER(SupplierID)
+);
+Go
+
 CREATE TABLE PART_ORDER (
     OrderID        INT PRIMARY KEY,
     SupplierID     INT NOT NULL,
@@ -35,27 +39,22 @@ CREATE TABLE PART_ORDER (
     OrderDate      DATE NOT NULL,
     Quantity       INT NOT NULL CHECK (Quantity > 0),
     UnitCost       DECIMAL(10, 2) NOT NULL CHECK (UnitCost >= 0),
-    OrderStatus    VARCHAR(40) NOT NULL,
+    OrderStatus    NVARCHAR(40) NOT NULL,
     CONSTRAINT fk_part_order_supplier
         FOREIGN KEY (SupplierID) REFERENCES PART_SUPPLIER(SupplierID),
     CONSTRAINT fk_part_order_part
         FOREIGN KEY (PartID) REFERENCES CAR_PART(PartID)
 );
-GO
 
+
+GO
 CREATE TABLE ENGINE_PART (
 PartID INT PRIMARY KEY,
-PartCategory varchar(20) NOT NULL,
-Compatible_Engine VARCHAR(20) NOT NULL,
+PartCategory NVARCHAR(20) NOT NULL,
+Compatible_Engine NVARCHAR(20) NOT NULL,
 HorsePowerBoostRating DECIMAL  (6,2) NOT NULL CHECK (HorsepowerBoostRating >= 0),
-FuelTypeCompatibility VARCHAR(30)CHECK (FuelTypeCompatibility IN (
-        'Petrol',
-        'Diesel',
-        'Hybrid',
-        'Electric',
-        'All',
-        'Non-Compatible'
-    ))
+FuelTypeCompatibility NVARCHAR(30) CHECK (FuelTypeCompatibility IN
+        ('Petrol','Diesel','Hybrid','Electric','All','Non-Compatible')),
     CONSTRAINT fk_engine_part_car_part
         FOREIGN KEY (PartID) REFERENCES CAR_PART(PartID)
 
@@ -76,8 +75,11 @@ CREATE TABLE SUSPENSION_BODY_PART (
     ComponentType VARCHAR(50) NOT NULL,
     LoadRatingKg  DECIMAL(8, 2) NOT NULL CHECK (LoadRatingKg >= 0),
     WeightKg      DECIMAL(8, 2) NOT NULL CHECK (WeightKg >= 0),
-    MaterialType  VARCHAR(50) NOT NULL,
+    MaterialType  NVARCHAR(50) NOT NULL,
     CONSTRAINT fk_suspension_body_part_car_part
         FOREIGN KEY (PartID) REFERENCES CAR_PART(PartID)
 );
+
 GO
+
+
