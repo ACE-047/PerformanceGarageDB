@@ -1,3 +1,6 @@
+CREATE DATABASE PerformanceGarageDB;
+GO
+
 
 USE PerformanceGarageDB;
 GO
